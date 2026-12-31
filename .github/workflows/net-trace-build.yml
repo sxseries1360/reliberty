@@ -1,0 +1,28 @@
+name: Net trace Windows build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      CONTAINER_ENGINE: docker
+      BUNDLE_ARCHIVE: 1
+      JOBS: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Apply the logging patch
+        run: git apply reliberty-net-trace.patch
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Build
+        run: tools/build/build.sh windows-x64-prod --bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reliberty-net-trace-windows
+          path: build/windows-x64-prod-bundle/reliberty-builder-*
+          if-no-files-found: error
