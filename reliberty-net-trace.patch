@@ -1,5 +1,5 @@
 diff --git a/src/kernel/imports.cpp b/src/kernel/imports.cpp
-index 9e1dfea..2be0ced 100644
+index 9e1dfea..754e919 100644
 --- a/src/kernel/imports.cpp
 +++ b/src/kernel/imports.cpp
 @@ -1598,8 +1598,141 @@ uint32_t XamCompleteOverlapped(XXOVERLAPPED* overlapped, uint32_t result, uint32
@@ -15,7 +15,7 @@ index 9e1dfea..2be0ced 100644
 +    static std::ofstream out(GetUserPath() / "net_trace.log", std::ios::trunc);
 +
 +    // Marks which patched build wrote the log.
-+    static const bool marked = (out << "net trace build 6" << std::endl, true);
++    static const bool marked = (out << "net trace build 7" << std::endl, true);
 +
 +    const PPCContext* c = g_ppcContext;
 +    if (c == nullptr)
@@ -205,58 +205,76 @@ index 9e1dfea..2be0ced 100644
      LOG_UTILITY("!!! STUB !!!");
  }
  
- void NetDll_closesocket()
+-void NetDll_closesocket()
++int32_t NetDll_closesocket()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return 0; // Quiet network until real sockets exist.
  }
  
- void NetDll_setsockopt()
+-void NetDll_setsockopt()
++int32_t NetDll_setsockopt()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return 0; // Quiet network until real sockets exist.
  }
  
- void NetDll_bind()
+-void NetDll_bind()
++int32_t NetDll_bind()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return 0; // Quiet network until real sockets exist.
  }
  
- void NetDll_connect()
+-void NetDll_connect()
++int32_t NetDll_connect()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return 0; // Quiet network until real sockets exist.
  }
  
- void NetDll_listen()
+-void NetDll_listen()
++int32_t NetDll_listen()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return 0; // Quiet network until real sockets exist.
  }
  
- void NetDll_accept()
+-void NetDll_accept()
++int32_t NetDll_accept()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return -1; // Quiet network until real sockets exist.
  }
  
- void NetDll_select()
+-void NetDll_select()
++int32_t NetDll_select()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return 0; // Quiet network until real sockets exist.
  }
  
- void NetDll_recv()
+-void NetDll_recv()
++int32_t NetDll_recv()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return -1; // Quiet network until real sockets exist.
  }
  
- void NetDll_send()
+-void NetDll_send()
++int32_t NetDll_send()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return -1; // Quiet network until real sockets exist.
  }
  
  void NetDll_inet_addr()
@@ -404,19 +422,22 @@ index 9e1dfea..2be0ced 100644
      LOG_UTILITY("!!! STUB !!!");
      return ERROR_SUCCESS;
  }
-@@ -5515,42 +5696,50 @@ uint32_t NtDeviceIoControlFile(void* fileHandle, void* event, void* apcRoutine,
+@@ -5515,42 +5696,49 @@ uint32_t NtDeviceIoControlFile(void* fileHandle, void* event, void* apcRoutine,
  
  int32_t NetDll_WSAGetLastError()
  {
+-    LOG_UTILITY("!!! STUB !!!");
+-    return 0;
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
-     return 0;
++    return 10035; // WSAEWOULDBLOCK: nothing has arrived.
  }
  
- void NetDll_XNetQosListen()
+-void NetDll_XNetQosListen()
++int32_t NetDll_XNetQosListen()
  {
+-    LOG_UTILITY("!!! STUB !!!");
 +    NetTrace(__func__);
-     LOG_UTILITY("!!! STUB !!!");
++    return 0; // Quiet network until real sockets exist.
  }
  
  void NetDll_XNetQosLookup()
