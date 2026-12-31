@@ -1,0 +1,314 @@
+diff --git a/src/kernel/imports.cpp b/src/kernel/imports.cpp
+index 9e1dfea..eda7ad5 100644
+--- a/src/kernel/imports.cpp
++++ b/src/kernel/imports.cpp
+@@ -1598,8 +1598,31 @@ uint32_t XamCompleteOverlapped(XXOVERLAPPED* overlapped, uint32_t result, uint32
+     return 0x3E5; // ERROR_IO_PENDING
+ }
+ 
++// Temporary multiplayer tracing: records which network and Xbox service calls the game makes.
++// r3-r8 are the guest's first six arguments, lr the guest address that called.
++static void NetTrace(const char* name)
++{
++    static std::mutex mutex;
++    static std::map<std::string, int> seen;
++    static std::ofstream out(GetUserPath() / "net_trace.log", std::ios::trunc);
++
++    const PPCContext* c = g_ppcContext;
++    if (c == nullptr)
++        return;
++
++    char line[256];
++    snprintf(line, sizeof(line), "%s r3=%08X r4=%08X r5=%08X r6=%08X r7=%08X r8=%08X lr=%08X",
++        name, c->r3.u32, c->r4.u32, c->r5.u32, c->r6.u32, c->r7.u32, c->r8.u32, uint32_t(c->lr));
++
++    std::lock_guard lock(mutex);
++    // Calls repeated every frame would bury the rest.
++    if (++seen[std::string(name) + std::to_string(c->lr) + ":" + std::to_string(c->r4.u32)] <= 3)
++        out << line << std::endl;
++}
++
+ uint32_t XMsgStartIORequest(uint32_t App, uint32_t Message, XXOVERLAPPED* lpOverlapped, void* Buffer, uint32_t szBuffer)
+ {
++    NetTrace(__func__);
+     return STATUS_SUCCESS;
+ }
+ 
+@@ -1607,7 +1630,8 @@ uint32_t XMsgStartIORequest(uint32_t App, uint32_t Message, XXOVERLAPPED* lpOver
+ // game asks at startup which of the gamer profiles to use (issue #19).
+ uint32_t XamUserGetSigninState(uint32_t userIndex)
+ {
+-    return userIndex == 0 ? 1 : 0; // eXUserSigninState_SignedInLocally : eXUserSigninState_NotSignedIn
++    NetTrace(__func__);
++    return userIndex == 0 ? 2 : 0; // eXUserSigninState_SignedInToLive : eXUserSigninState_NotSignedIn
+ }
+ 
+ uint32_t XamGetSystemVersion()
+@@ -1639,11 +1663,12 @@ uint32_t XamContentGetDeviceState(uint32_t deviceId, XXOVERLAPPED* overlapped)
+ 
+ uint32_t XamUserGetSigninInfo(uint32_t userIndex, uint32_t flags, XUSER_SIGNIN_INFO* info)
+ {
++    NetTrace(__func__);
+     if (userIndex == 0)
+     {
+         memset(info, 0, sizeof(*info));
+         info->xuid = 0xB13EBABEBABEBABE;
+-        info->SigninState = 1;
++        info->SigninState = 2; // Matches XamUserGetSigninState
+         strcpy(info->Name, "SWA");
+         return 0;
+     }
+@@ -1653,6 +1678,7 @@ uint32_t XamUserGetSigninInfo(uint32_t userIndex, uint32_t flags, XUSER_SIGNIN_I
+ 
+ void XamShowSigninUI()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+@@ -4238,6 +4264,7 @@ uint32_t KeTlsFree(uint32_t dwTlsIndex)
+ 
+ uint32_t XMsgInProcessCall(uint32_t app, uint32_t message, be<uint32_t>* param1, be<uint32_t>* param2)
+ {
++    NetTrace(__func__);
+     if (message == 0x7001B)
+     {
+         uint32_t* ptr = (uint32_t*)g_memory.Translate(param1[1]);
+@@ -4397,76 +4424,91 @@ uint32_t XamUserReadProfileSettings(uint32_t titleId, uint32_t userIndex, uint32
+ 
+ void NetDll_WSAStartup()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_WSACleanup()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_socket()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_closesocket()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_setsockopt()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_bind()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_connect()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_listen()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_accept()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_select()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_recv()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_send()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_inet_addr()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll___WSAFDIsSet()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ uint32_t XMsgStartIORequestEx(uint32_t app, uint32_t message, XXOVERLAPPED* overlapped, uint32_t buffer, uint32_t bufferSize, uint32_t unknown)
+ {
++    NetTrace(__func__);
+     // No XAM apps are emulated: report every message as done, leaving its buffer untouched.
+     LOGF_UTILITY("app=0x{:X} message=0x{:08X} buffer=0x{:08X} size=0x{:X} overlapped={}", app, message, buffer, bufferSize, overlapped != nullptr);
+     return XamCompleteOverlapped(overlapped, ERROR_SUCCESS);
+@@ -4978,11 +5020,13 @@ void IoRemoveShareAccess()
+ 
+ void NetDll_XNetStartup()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_XNetGetTitleXnAddr()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+@@ -5142,6 +5186,7 @@ uint32_t XamUserAreUsersFriends(uint32_t userIndex, uint64_t* xuids, uint32_t co
+ 
+ uint32_t XamUserCheckPrivilege(uint32_t userIndex, uint32_t privilegeType, uint32_t* result)
+ {
++    NetTrace(__func__);
+     // Grant all privileges
+     if (result)
+         *result = 1;
+@@ -5254,6 +5299,7 @@ void IoDismountVolumeByFileHandle()
+ 
+ uint32_t NetDll_XNetGetEthernetLinkStatus()
+ {
++    NetTrace(__func__);
+     // Return link up
+     return 1;
+ }
+@@ -5347,35 +5393,41 @@ void XNotifyPositionUI(uint32_t position)
+ 
+ void NetDll_XNetCleanup()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ int32_t NetDll_getsockname(uint32_t socket, void* name, void* namelen)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return -1;
+ }
+ 
+ int32_t NetDll_ioctlsocket(uint32_t socket, uint32_t cmd, void* argp)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return 0;
+ }
+ 
+ int32_t NetDll_sendto(uint32_t socket, void* buf, uint32_t len, uint32_t flags, void* to, uint32_t tolen)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return -1;
+ }
+ 
+ int32_t NetDll_recvfrom(uint32_t socket, void* buf, uint32_t len, uint32_t flags, void* from, void* fromlen)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return -1;
+ }
+ 
+ int32_t NetDll_shutdown(uint32_t socket, uint32_t how)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return 0;
+ }
+@@ -5483,12 +5535,14 @@ uint32_t XamInputGetKeystrokeEx(be<uint32_t>* userIndexPtr, uint32_t flags, Gues
+ 
+ uint32_t XamSessionCreateHandle(void* sessionInfo, void* handle)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return ERROR_SUCCESS;
+ }
+ 
+ uint32_t XamSessionRefObjByHandle(uint32_t handle, void* obj)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return ERROR_INVALID_HANDLE;
+ }
+@@ -5503,6 +5557,7 @@ void KeSetDisableBoostThread(void* thread, uint32_t disable)
+ 
+ uint32_t XamCreateEnumeratorHandle(uint32_t type, uint32_t size, void* data, void* handle)
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return ERROR_SUCCESS;
+ }
+@@ -5515,42 +5570,50 @@ uint32_t NtDeviceIoControlFile(void* fileHandle, void* event, void* apcRoutine,
+ 
+ int32_t NetDll_WSAGetLastError()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+     return 0;
+ }
+ 
+ void NetDll_XNetQosListen()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_XNetQosLookup()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_XNetQosRelease()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_XNetServerToInAddr()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_XNetXnAddrToInAddr()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_XNetGetConnectStatus()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
+ void NetDll_XNetUnregisterInAddr()
+ {
++    NetTrace(__func__);
+     LOG_UTILITY("!!! STUB !!!");
+ }
+ 
