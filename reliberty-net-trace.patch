@@ -1,8 +1,16 @@
 diff --git a/src/gpu/video.cpp b/src/gpu/video.cpp
-index c8f37bf..c8e5b5c 100644
+index c8f37bf..764b1a5 100644
 --- a/src/gpu/video.cpp
 +++ b/src/gpu/video.cpp
-@@ -3655,7 +3655,8 @@ void Video::StartPipelinePrecompilation()
+@@ -3645,6 +3645,7 @@ static bool WantBlockingRecordedCompile();
+ static void PrecompileRecordedPipelines(bool startWorkers);
+ static void WaitForRecordedPipelines(const char* label);
+ static void CompileShaderLibraries();
++static bool SkipPrecompile();
+ 
+ static std::atomic<size_t> g_recordedNext{ 0 };
+ static std::atomic<size_t> g_recordedCompiled{ 0 };
+@@ -3655,7 +3656,8 @@ void Video::StartPipelinePrecompilation()
      LoadPipelineCache();
      g_useShaderLibraries = WantShaderLibraries();
      // Shader libraries have to exist before recorded pipelines are linked, so that compile waits.
@@ -12,7 +20,7 @@ index c8f37bf..c8e5b5c 100644
      if (g_useShaderLibraries)
      {
          CompileShaderLibraries();
-@@ -6531,8 +6532,17 @@ static GuestShader* CreateShader(const be<uint32_t>* function, ResourceType reso
+@@ -6531,8 +6533,17 @@ static GuestShader* CreateShader(const be<uint32_t>* function, ResourceType reso
  // Runs before the guest thread starts (main.cpp): rebuilds the recorded pipelines' shaders and
  // vertex declarations here, then compiles the pipelines on worker threads. The objects get an extra
  // reference, so the game never frees them and the pointers (part of the pipeline hash) stay valid.
@@ -30,7 +38,7 @@ index c8f37bf..c8e5b5c 100644
      if (Debug::Get("NO_SHADER_PRECOMPILE") != nullptr || !g_capabilities.graphicsPipelineLibraryFastLinking)
          return false;
      if (Debug::Get("FORCE_SHADER_PRECOMPILE") != nullptr)
-@@ -6542,6 +6552,8 @@ static bool WantShaderLibraries()
+@@ -6542,6 +6553,8 @@ static bool WantShaderLibraries()
  
  static bool WantBlockingRecordedCompile()
  {
