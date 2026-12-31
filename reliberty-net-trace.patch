@@ -1,5 +1,46 @@
+diff --git a/src/gpu/video.cpp b/src/gpu/video.cpp
+index c8f37bf..c8e5b5c 100644
+--- a/src/gpu/video.cpp
++++ b/src/gpu/video.cpp
+@@ -3655,7 +3655,8 @@ void Video::StartPipelinePrecompilation()
+     LoadPipelineCache();
+     g_useShaderLibraries = WantShaderLibraries();
+     // Shader libraries have to exist before recorded pipelines are linked, so that compile waits.
+-    PrecompileRecordedPipelines(!g_useShaderLibraries);
++    if (!SkipPrecompile())
++        PrecompileRecordedPipelines(!g_useShaderLibraries);
+     if (g_useShaderLibraries)
+     {
+         CompileShaderLibraries();
+@@ -6531,8 +6532,17 @@ static GuestShader* CreateShader(const be<uint32_t>* function, ResourceType reso
+ // Runs before the guest thread starts (main.cpp): rebuilds the recorded pipelines' shaders and
+ // vertex declarations here, then compiles the pipelines on worker threads. The objects get an extra
+ // reference, so the game never frees them and the pointers (part of the pipeline hash) stay valid.
++// A file named no_precompile.txt in the user folder skips the startup shader compile.
++static bool SkipPrecompile()
++{
++    std::error_code ec;
++    return std::filesystem::exists(GetUserPath() / "no_precompile.txt", ec);
++}
++
+ static bool WantShaderLibraries()
+ {
++    if (SkipPrecompile())
++        return false;
+     if (Debug::Get("NO_SHADER_PRECOMPILE") != nullptr || !g_capabilities.graphicsPipelineLibraryFastLinking)
+         return false;
+     if (Debug::Get("FORCE_SHADER_PRECOMPILE") != nullptr)
+@@ -6542,6 +6552,8 @@ static bool WantShaderLibraries()
+ 
+ static bool WantBlockingRecordedCompile()
+ {
++    if (SkipPrecompile())
++        return false;
+     if (Debug::Get("NO_SHADER_PRECOMPILE") != nullptr || Debug::Get("NO_PIPELINE_PRECOMPILE") != nullptr)
+         return false;
+     return g_device->getDescription().vendor == RenderDeviceVendor::NVIDIA;
 diff --git a/src/kernel/imports.cpp b/src/kernel/imports.cpp
-index 9e1dfea..754e919 100644
+index 9e1dfea..49615c8 100644
 --- a/src/kernel/imports.cpp
 +++ b/src/kernel/imports.cpp
 @@ -1598,8 +1598,141 @@ uint32_t XamCompleteOverlapped(XXOVERLAPPED* overlapped, uint32_t result, uint32
@@ -15,7 +56,7 @@ index 9e1dfea..754e919 100644
 +    static std::ofstream out(GetUserPath() / "net_trace.log", std::ios::trunc);
 +
 +    // Marks which patched build wrote the log.
-+    static const bool marked = (out << "net trace build 7" << std::endl, true);
++    static const bool marked = (out << "net trace build 8" << std::endl, true);
 +
 +    const PPCContext* c = g_ppcContext;
 +    if (c == nullptr)
